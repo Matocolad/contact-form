@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quick Contact</title>
+  <title>יצירת קשר מהירה</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -15,7 +15,7 @@
       --border: #cbd5e1;
       --success: #15803d;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Heebo", Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; justify-content: center; }
     .card {
       background: var(--card); width: 100%; max-width: 520px; padding: 24px;
@@ -29,8 +29,12 @@
     label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
     input, select, textarea {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 16px; /* Prevents iOS auto-zoom on focus */
+      font-size: 16px; /* מונע זום אוטומטי באייפון בעת לחיצה */
       background: #fff; color: var(--text);
+    }
+    input[type="tel"], input[inputmode="numeric"] {
+      direction: ltr;
+      text-align: right;
     }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
     textarea { min-height: 135px; resize: vertical; line-height: 1.45; }
@@ -59,72 +63,78 @@
 <body>
 
 <div class="card">
-  <h1>Send Us an Email</h1>
-  <p class="subtitle">Fill in your details, pick a topic or write freely, and open your mail app ready to send.</p>
+  <h1>שליחת פנייה במייל</h1>
+  <p class="subtitle">מלאו פרטים, בחרו נושא מוכן או כתבו בחופשיות, ופתחו את אפליקציית המייל מוכנה לשליחה.</p>
 
   <div class="field">
-    <label for="custName">Full Name *</label>
-    <input type="text" id="custName" autocomplete="name" placeholder="Enter your full name" />
+    <label for="custName">שם מלא *</label>
+    <input type="text" id="custName" autocomplete="name" placeholder="הזינו שם מלא" />
   </div>
 
   <div class="grid">
     <div class="field">
-      <label for="custPhone">Phone Number *</label>
+      <label for="custPhone">מספר טלפון *</label>
       <input type="tel" id="custPhone" autocomplete="tel" placeholder="050-0000000" />
     </div>
     <div class="field">
-      <label for="custId">ID Number (Optional)</label>
-      <input type="text" id="custId" inputmode="numeric" pattern="[0-9]*" placeholder="ID number if needed" />
+      <label for="custId">תעודת זהות (אופציונלי)</label>
+      <input type="text" id="custId" inputmode="numeric" pattern="[0-9]*" placeholder="מספר ת.ז. במידת הצורך" />
     </div>
   </div>
 
   <div class="remember-box">
     <label class="remember-label" for="rememberMe">
       <input type="checkbox" id="rememberMe" checked />
-      <span>Remember Name &amp; Phone on this device</span>
+      <span>זכור שם וטלפון במכשיר זה לפניות הבאות</span>
     </label>
-    <button type="button" class="btn-link" id="clearBtn">Clear</button>
+    <button type="button" class="btn-link" id="clearBtn">נקה פרטים</button>
   </div>
 
   <div class="field">
-    <label for="templateSelect">Choose a Ready-Made Topic</label>
+    <label for="templateSelect">בחירת נושא מוכן מראש</label>
     <select id="templateSelect"></select>
   </div>
 
   <div class="field">
-    <label for="subject">Subject *</label>
-    <input type="text" id="subject" placeholder="Email subject" />
+    <label for="subject">נושא המייל *</label>
+    <input type="text" id="subject" placeholder="נושא ההודעה" />
   </div>
 
   <div class="field">
-    <label for="body">Message Content *</label>
-    <textarea id="body" placeholder="Write your message here..."></textarea>
+    <label for="body">תוכן ההודעה *</label>
+    <textarea id="body" placeholder="כתבו את הודעתכם כאן..."></textarea>
   </div>
 
   <div class="actions">
-    <button type="button" class="btn btn-primary" id="sendBtn">Open Mail App &amp; Send</button>
-    <button type="button" class="btn btn-secondary" id="copyBtn">Copy Message &amp; Email (Fallback)</button>
+    <button type="button" class="btn btn-primary" id="sendBtn">פתיחת אפליקציית המייל ושליחה</button>
+    <button type="button" class="btn btn-secondary" id="copyBtn">העתקת תוכן וכתובת מייל (גיבוי)</button>
   </div>
 
   <p class="privacy-note">
-    Your details stay locally on your own device and are never uploaded to any server.
+    הפרטים נשמרים מקומית על המכשיר שלכם בלבד ואינם נשלחים או נשמרים באף שרת חיצוני.
   </p>
 </div>
 
 <script>
   // =========================================================================
-  // 1. CONFIGURATION — EDIT YOUR EMAIL AND TEMPLATES BELOW
+  // 1. הגדרות — עדכנו כאן את כתובת המייל העסקית ואת התבניות המוכנות
   // =========================================================================
   const BUSINESS_EMAIL = "your.business@example.com";
 
   const TEMPLATES = [
     {
       id: "free",
-      label: "Free Text (Write Your Own Message)",
+      label: "טקסט חופשי (כתיבה עצמאית)",
       subject: "",
       body: ""
     },
     {
       id: "quote",
-      label: "Request a Price Quote",
-      subject: "Price Quote
+      label: "בקשה להצעת מחיר",
+      subject: "בקשה להצעת מחיר",
+      body: "שלום רב,\n\nאשמח לקבל הצעת מחיר עבור:\n- השירות / המוצר המבוקש: \n- פרטים נוספים: \n\nאשמח לחזרתכם בהקדם."
+    },
+    {
+      id: "support",
+      label: "תמיכה טכנית / דיווח על תקלה",
+      subject: "פנייה
