@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>יצירת קשר מהירה</title>
+  <title>דיווח על מפגעי עשן וזיהום אוויר - בת חפר</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -32,12 +32,12 @@
       font-size: 16px; /* מונע זום אוטומטי באייפון בעת לחיצה */
       background: #fff; color: var(--text);
     }
-    input[type="tel"], input[inputmode="numeric"] {
+    input[type="tel"], input[inputmode="numeric"], input[type="time"] {
       direction: ltr;
       text-align: right;
     }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
-    textarea { min-height: 135px; resize: vertical; line-height: 1.45; }
+    textarea { min-height: 155px; resize: vertical; line-height: 1.45; }
     .remember-box {
       display: flex; align-items: center; justify-content: space-between;
       background: #f1f5f9; padding: 10px 12px; border-radius: 8px; margin-bottom: 16px;
@@ -63,8 +63,8 @@
 <body>
 
 <div class="card">
-  <h1>שליחת פנייה במייל</h1>
-  <p class="subtitle">מלאו פרטים, בחרו נושא מוכן או כתבו בחופשיות, ופתחו את אפליקציית המייל מוכנה לשליחה.</p>
+  <h1>דיווח על מפגע עשן וריח - בת חפר</h1>
+  <p class="subtitle">בחרו נוסח דיווח, הזינו את פרטיכם ושלחו ישירות מאפליקציית המייל שלכם למוקד ולמשרד להגנת הסביבה.</p>
 
   <div class="field">
     <label for="custName">שם מלא *</label>
@@ -82,16 +82,27 @@
     </div>
   </div>
 
+  <div class="grid">
+    <div class="field">
+      <label for="incidentStreet">רחוב / אזור בבת חפר (אופציונלי)</label>
+      <input type="text" id="incidentStreet" placeholder="לדוגמה: דרך האלון / הגבעה" />
+    </div>
+    <div class="field">
+      <label for="incidentTime">שעת המפגע (אופציונלי)</label>
+      <input type="time" id="incidentTime" />
+    </div>
+  </div>
+
   <div class="remember-box">
     <label class="remember-label" for="rememberMe">
       <input type="checkbox" id="rememberMe" checked />
-      <span>זכור שם וטלפון במכשיר זה לפניות הבאות</span>
+      <span>זכור שם, טלפון ורחוב במכשיר זה</span>
     </label>
     <button type="button" class="btn-link" id="clearBtn">נקה פרטים</button>
   </div>
 
   <div class="field">
-    <label for="templateSelect">בחירת נושא מוכן מראש</label>
+    <label for="templateSelect">בחירת נוסח דיווח</label>
     <select id="templateSelect"></select>
   </div>
 
@@ -101,13 +112,13 @@
   </div>
 
   <div class="field">
-    <label for="body">תוכן ההודעה *</label>
+    <label for="body">תוכן ההודעה (ניתן לערוך בחופשיות) *</label>
     <textarea id="body" placeholder="כתבו את הודעתכם כאן..."></textarea>
   </div>
 
   <div class="actions">
     <button type="button" class="btn btn-primary" id="sendBtn">פתיחת אפליקציית המייל ושליחה</button>
-    <button type="button" class="btn btn-secondary" id="copyBtn">העתקת תוכן וכתובת מייל (גיבוי)</button>
+    <button type="button" class="btn btn-secondary" id="copyBtn">העתקת תוכן וכתובות מייל (גיבוי)</button>
   </div>
 
   <p class="privacy-note">
@@ -117,24 +128,72 @@
 
 <script>
   // =========================================================================
-  // 1. הגדרות — עדכנו כאן את כתובת המייל העסקית ואת התבניות המוכנות
+  // 1. הגדרות נמענים ותבניות
   // =========================================================================
-  const BUSINESS_EMAIL = "your.business@example.com";
+  const TO_EMAILS = [
+    "mnz@mgar.co.il",
+    "moked107@hefer.org.il",
+    "pniot@sviva.gov.il"
+  ];
+
+  const CC_EMAILS = [
+    "galitsh@hefer.org.il"
+  ];
 
   const TEMPLATES = [
     {
-      id: "free",
-      label: "טקסט חופשי (כתיבה עצמאית)",
-      subject: "",
-      body: ""
+      id: "1",
+      label: "נוסח 1 - תלונה דחופה על עשן ושריפות",
+      subject: "תלונה דחופה וחמורה - זיהום אוויר באזור בת חפר והסביבה בגלל שריפות",
+      body: "שלום רב,\n\nאני פונה אליכם כתושב/ת בת חפר בעקבות מפגע עשן וריח חריף של שריפות המגיע מכיוון הכפרים הסמוכים ליישוב.\nהעשן סמיך, מקשה על הנשימה וחודר לתוך הבתים.\n\nאבקש את טיפולכם הדחוף מול הגורמים הרלוונטיים לאיתור מוקד השריפה והפסקת המפגע הבריאותי והסביבתי.\n\nתודה."
     },
     {
-      id: "quote",
-      label: "בקשה להצעת מחיר",
-      subject: "בקשה להצעת מחיר",
-      body: "שלום רב,\n\nאשמח לקבל הצעת מחיר עבור:\n- השירות / המוצר המבוקש: \n- פרטים נוספים: \n\nאשמח לחזרתכם בהקדם."
+      id: "2",
+      label: "נוסח 2 - דיווח על פגיעה באיכות האוויר ובשגרה",
+      subject: "דיווח על זיהום אוויר הנגרם משריפות באזור בת חפר",
+      body: "שלום רב,\n\nברצוני לדווח על זיהום אוויר חמור וריח שריפה חזק המורגשים כעת ברחבי בת חפר.\nמקור העשן הוא בשריפות מחוץ ליישוב, והמצב מאלץ אותנו להסתגר בבתים עם חלונות סגורים וגורם לצריבה בעיניים ובדרכי הנשימה (במיוחד עבור ילדים).\n\nנודה לעדכון ולפעולת אכיפה מיידית מול המפגע."
     },
     {
-      id: "support",
-      label: "תמיכה טכנית / דיווח על תקלה",
-      subject: "פנייה
+      id: "3",
+      label: "נוסח 3 - דיווח בזמן אמת מהשטח",
+      subject: "עשן וריחות חריגים באזור בת חפר",
+      body: "שלום רב,\n\nמדווח/ת בזמן אמת על עננת עשן וריח חריג של שריפת פסולת/גזם המגיעים מכיוון היישובים הסמוכים לתוך בת חפר.\nמדובר במפגע חוזר הפוגע באיכות האוויר ובבריאות התושבים.\n\nאודה להעברת הדיווח לטיפול המוקד, איגוד ערים והמשרד להגנת הסביבה."
+    }
+  ];
+
+  // =========================================================================
+  // 2. לוגיקת האפליקציה
+  // =========================================================================
+  const STORAGE_KEY = "bat_hefer_smoke_report_v2";
+
+  const els = {
+    name: document.getElementById("custName"),
+    phone: document.getElementById("custPhone"),
+    id: document.getElementById("custId"),
+    street: document.getElementById("incidentStreet"),
+    time: document.getElementById("incidentTime"),
+    remember: document.getElementById("rememberMe"),
+    clearBtn: document.getElementById("clearBtn"),
+    select: document.getElementById("templateSelect"),
+    subject: document.getElementById("subject"),
+    body: document.getElementById("body"),
+    sendBtn: document.getElementById("sendBtn"),
+    copyBtn: document.getElementById("copyBtn")
+  };
+
+  TEMPLATES.forEach((tpl, index) => {
+    const opt = document.createElement("option");
+    opt.value = index;
+    opt.textContent = tpl.label;
+    els.select.appendChild(opt);
+  });
+
+  function applyTemplate(index) {
+    const tpl = TEMPLATES[index] || TEMPLATES[0];
+    els.subject.value = tpl.subject;
+    els.body.value = tpl.body;
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    try {
+      const saved = JSON.parse(
