@@ -14,6 +14,8 @@
       --muted: #64748b;
       --border: #cbd5e1;
       --success: #15803d;
+      --error-bg: #fef2f2;
+      --error-text: #b91c1c;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Heebo", Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; justify-content: center; }
@@ -29,7 +31,7 @@
     label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
     input, select, textarea {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 16px; /* מונע זום אוטומטי באייפון בעת לחיצה */
+      font-size: 16px;
       background: #fff; color: var(--text);
     }
     input[type="tel"], input[inputmode="numeric"], input[type="time"] {
@@ -48,6 +50,12 @@
       background: none; border: none; color: var(--muted); font-size: 0.82rem;
       text-decoration: underline; cursor: pointer; padding: 4px;
     }
+    .status-box {
+      display: none; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem;
+      margin-bottom: 10px; line-height: 1.4;
+    }
+    .status-box.error { display: block; background: var(--error-bg); color: var(--error-text); border: 1px solid #fecaca; }
+    .status-box.ok { display: block; background: #dcfce7; color: var(--success); border: 1px solid #bbf7d0; }
     .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
     .btn {
       width: 100%; padding: 14px; border: none; border-radius: 8px;
@@ -116,6 +124,8 @@
     <textarea id="body" placeholder="כתבו את הודעתכם כאן..."></textarea>
   </div>
 
+  <div id="statusBox" class="status-box" role="alert"></div>
+
   <div class="actions">
     <button type="button" class="btn btn-primary" id="sendBtn">פתיחת אפליקציית המייל ושליחה</button>
     <button type="button" class="btn btn-secondary" id="copyBtn">העתקת תוכן וכתובות מייל (גיבוי)</button>
@@ -127,9 +137,7 @@
 </div>
 
 <script>
-  // =========================================================================
-  // 1. הגדרות נמענים ותבניות
-  // =========================================================================
+(() => {
   const TO_EMAILS = [
     "mnz@mgar.co.il",
     "moked107@hefer.org.il",
@@ -161,10 +169,7 @@
     }
   ];
 
-  // =========================================================================
-  // 2. לוגיקת האפליקציה
-  // =========================================================================
-  const STORAGE_KEY = "bat_hefer_smoke_report_v2";
+  const STORAGE_KEY = "bat_hefer_smoke_report_v3";
 
   const els = {
     name: document.getElementById("custName"),
@@ -177,16 +182,30 @@
     select: document.getElementById("templateSelect"),
     subject: document.getElementById("subject"),
     body: document.getElementById("body"),
+    statusBox: document.getElementById("statusBox"),
     sendBtn: document.getElementById("sendBtn"),
     copyBtn: document.getElementById("copyBtn")
   };
 
-  TEMPLATES.forEach((tpl, index) => {
-    const opt = document.createElement("option");
-    opt.value = index;
-    opt.textContent = tpl.label;
-    els.select.appendChild(opt);
-  });
+  function showStatus(msg, type) {
+    els.statusBox.textContent = msg;
+    els.statusBox.className = `status-box ${type}`;
+  }
+
+  function clearStatus() {
+    els.statusBox.textContent = "";
+    els.statusBox.className = "status-box";
+  }
+
+  function populateTemplates() {
+    els.select.innerHTML = "";
+    TEMPLATES.forEach((tpl, index) => {
+      const opt = document.createElement("option");
+      opt.value = String(index);
+      opt.textContent = tpl.label;
+      els.select.appendChild(opt);
+    });
+  }
 
   function applyTemplate(index) {
     const tpl = TEMPLATES[index] || TEMPLATES[0];
@@ -194,6 +213,148 @@
     els.body.value = tpl.body;
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
+  function loadSavedData() {
     try {
-      const saved = JSON.parse(
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && typeof saved === "object") {
+        els.name.value = saved.name || "";
+        els.phone.value = saved.phone || "";
+        els.street.value = saved.street || "";
+      }
+    } catch (_) {}
+  }
+
+  function syncStorage(name, phone, street) {
+    try {
+      if (els.remember.checked) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, phone, street }));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function buildEmailData() {
+    clearStatus();
+    const name = els.name.value.trim();
+    const phone = els.phone.value.trim();
+    const id = els.id.value.trim();
+    const street = els.street.value.trim();
+    const time = els.time.value.trim();
+
+    if (!name || !phone) {
+      showStatus("יש להזין שם מלא ומספר טלפון לפני שליחה או העתקה.", "error");
+      return null;
+    }
+
+    syncStorage(name, phone, street);
+
+    const rawSubject = els.subject.value.trim() || "דיווח על מפגע עשן וזיהום אוויר";
+    const subject = `${rawSubject} - ${name}`;
+    const content = els.body.value.trim();
+
+    const incidentLines = [
+      street ? `רחוב / אזור בבת חפר: ${street}` : null,
+      time ? `שעת המפגע: ${time}` : null
+    ].filter(Boolean);
+
+    const footerLines = [
+      "--------------------",
+      ...incidentLines,
+      `שם הפונה: ${name}`,
+      `טלפון: ${phone}`,
+      id ? `תעודת זהות: ${id}` : null
+    ].filter(Boolean);
+
+    const fullBody = `${content}\n\n${footerLines.join("\n")}`;
+    return { subject, fullBody };
+  }
+
+  async function copyTextFallback(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const helper = document.createElement("textarea");
+    helper.value = text;
+    helper.setAttribute("readonly", "");
+    helper.style.position = "fixed";
+    helper.style.opacity = "0";
+    document.body.appendChild(helper);
+    helper.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(helper);
+    return ok;
+  }
+
+  populateTemplates();
+  loadSavedData();
+
+  const params = new URLSearchParams(window.location.search);
+  const topicParam = params.get("topic");
+  const foundIndex = topicParam ? TEMPLATES.findIndex(t => t.id === topicParam) : 0;
+  const initialIndex = foundIndex >= 0 ? foundIndex : 0;
+  els.select.value = String(initialIndex);
+  applyTemplate(initialIndex);
+
+  els.select.addEventListener("change", () => {
+    applyTemplate(Number(els.select.value));
+  });
+
+  els.clearBtn.addEventListener("click", () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    els.name.value = "";
+    els.phone.value = "";
+    els.id.value = "";
+    els.street.value = "";
+    els.time.value = "";
+    clearStatus();
+  });
+
+  els.sendBtn.addEventListener("click", () => {
+    const data = buildEmailData();
+    if (!data) return;
+
+    const toPart = TO_EMAILS.map(e => encodeURIComponent(e)).join(",");
+    const ccPart = CC_EMAILS.map(e => encodeURIComponent(e)).join(",");
+    const mailtoUrl =
+      `mailto:${toPart}` +
+      `?cc=${ccPart}` +
+      `&subject=${encodeURIComponent(data.subject)}` +
+      `&body=${encodeURIComponent(data.fullBody)}`;
+
+    window.location.href = mailtoUrl;
+    showStatus("אם אפליקציית המייל לא נפתחה אוטומטית, השתמשו בלחצן ההעתקה (גיבוי).", "ok");
+  });
+
+  els.copyBtn.addEventListener("click", async () => {
+    const data = buildEmailData();
+    if (!data) return;
+
+    const clipboardPayload =
+      `אל: ${TO_EMAILS.join(", ")}\n` +
+      `עותק (CC): ${CC_EMAILS.join(", ")}\n` +
+      `נושא: ${data.subject}\n\n` +
+      `${data.fullBody}`;
+
+    try {
+      const ok = await copyTextFallback(clipboardPayload);
+      if (!ok) throw new Error("copy failed");
+      els.copyBtn.textContent = "הועתק! הדביקו באפליקציית המייל";
+      els.copyBtn.classList.add("copied");
+      showStatus("התוכן וכתובות המייל הועתקו ללוח.", "ok");
+      setTimeout(() => {
+        els.copyBtn.textContent = "העתקת תוכן וכתובות מייל (גיבוי)";
+        els.copyBtn.classList.remove("copied");
+      }, 2500);
+    } catch (_) {
+      showStatus("הדפדפן חסם העתקה אוטומטית. העתיקו ידנית מתוך תיבת התוכן.", "error");
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
